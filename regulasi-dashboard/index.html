@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dashboard Regulasi OJK & BI</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#0f172a;--mut:#64748b;--bd:#e2e8f0;--pri:#0f4c81;--priT:#fff;
+--ok:#047857;--okB:#d1fae5;--ch:#b45309;--chB:#fef3c7;--no:#b91c1c;--noB:#fee2e2;--ojk:#c2410c;--bi:#0f4c81;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1220;--card:#111a2e;--fg:#e5e9f2;--mut:#94a3b8;--bd:#22304d;--pri:#60a5fa;--priT:#0b1220;
+--ok:#6ee7b7;--okB:#064e3b;--ch:#fcd34d;--chB:#451a03;--no:#fca5a5;--noB:#450a0a;--ojk:#fb923c;--bi:#60a5fa;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1220;--card:#111a2e;--fg:#e5e9f2;--mut:#94a3b8;--bd:#22304d;--pri:#60a5fa;--priT:#0b1220;
+--ok:#6ee7b7;--okB:#064e3b;--ch:#fcd34d;--chB:#451a03;--no:#fca5a5;--noB:#450a0a;--ojk:#fb923c;--bi:#60a5fa;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:1000px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--mut);margin:0 0 16px;font-size:13px}
+.warn{background:var(--chB);color:var(--ch);border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px}
+.stat b{display:block;font-size:24px}.stat span{color:var(--mut);font-size:12px}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:8px 0;z-index:5}
+#q{width:100%;padding:12px 14px;font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:12px}
+#q:focus,button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.f{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.chip,select{font:inherit;font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid var(--bd);background:var(--card);color:var(--fg);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--pri);color:var(--priT);border-color:var(--pri)}
+.cnt{color:var(--mut);font-size:13px;margin:12px 0 8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:10px}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+.src{font-size:11px;font-weight:700;letter-spacing:.04em}.src.OJK{color:var(--ojk)}.src.BI{color:var(--bi)}
+.no{font:600 13px ui-monospace,Menlo,monospace}
+.st{margin-left:auto;font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px}
+.st.Berlaku{background:var(--okB);color:var(--ok)}.st.Diubah{background:var(--chB);color:var(--ch)}.st.Dicabut{background:var(--noB);color:var(--no)}
+.card h3{font-size:15px;margin:0 0 6px;font-weight:600}
+.meta,.note{color:var(--mut);font-size:12.5px}.note{margin-top:6px}
+.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.act a{font-size:13px;text-decoration:none;color:var(--pri);border:1px solid var(--bd);border-radius:8px;padding:5px 10px}
+.act a:hover{border-color:var(--pri)}
+.empty{text-align:center;color:var(--mut);padding:32px 0}
+details{margin-top:20px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;font-size:13px}
+summary{cursor:pointer;font-weight:600}
+footer{margin-top:20px;color:var(--mut);font-size:12px}footer a{color:var(--pri)}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>Dashboard Regulasi OJK & Bank Indonesia</h1>
+<p class="sub">Satu pencarian untuk regulasi terbaru kedua lembaga, lengkap dengan status keberlakuan dan lampiran.</p>
+<div class="warn" id="upd">Memuat data…</div>
+<div class="stats" id="stats"></div>
+<div class="bar">
+<input id="q" type="search" placeholder="Cari nomor, judul, atau sektor… (tekan / )" aria-label="Cari regulasi" autocomplete="off">
+<div class="f" id="f"></div>
+</div>
+<div class="cnt" id="cnt" aria-live="polite"></div>
+<div id="list"></div>
+<details><summary>Agar benar-benar live (usulan fitur berikutnya)</summary>
+<ul>
+<li>Backend kecil yang mengambil daftar dari OJK dan BI secara berkala, lalu menyajikannya sebagai JSON untuk dashboard ini.</li>
+<li>Status keberlakuan otomatis dari kata kunci “mengubah”, “mencabut”, “perubahan atas” pada judul dan abstrak.</li>
+<li>Notifikasi regulasi baru per sektor, dan unduh hasil pencarian ke Excel.</li>
+</ul></details>
+<footer>Sumber: <a href="https://ojk.go.id/id/regulasi/default.aspx" target="_blank" rel="noopener">OJK Pencarian Regulasi</a> · <a href="https://www.bi.go.id/id/publikasi/peraturan/Default.aspx" target="_blank" rel="noopener">BI Peraturan</a> · <a href="https://jdih.bi.go.id/" target="_blank" rel="noopener">JDIH BI</a>. Bukan nasihat hukum.</footer>
+</div>
+<script>
+const BASIS='Terbit 2025–2026; tidak ditemukan perubahan atau pencabutan pada data yang dibaca. Pastikan di sumber resmi.';
+let D=[];
+const S={q:'',src:'Semua',st:'Semua',j:'Semua',att:false};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uniq=k=>['Semua',...new Set(D.map(r=>r[k]))];
+function stats(){
+ const c=f=>D.filter(f).length;
+ $('stats').innerHTML=[[D.length,'Total regulasi'],[c(r=>r.s==='OJK'),'OJK'],[c(r=>r.s==='BI'),'Bank Indonesia'],[c(r=>r.st==='Berlaku'),'Berlaku'],[c(r=>r.st==='Diubah'),'Telah diubah']]
+ .map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+}
+function filters(){
+ const chip=(k,v)=>`<button class="chip" data-k="${k}" data-v="${esc(v)}" aria-pressed="${S[k]===v}">${esc(v)}</button>`;
+ $('f').innerHTML=uniq('s').map(v=>chip('src',v)).join('')+'<span aria-hidden="true">|</span>'+uniq('st').map(v=>chip('st',v)).join('')
+ +`<select id="j" aria-label="Jenis regulasi">${uniq('j').map(v=>`<option${S.j===v?' selected':''}>${esc(v)}</option>`).join('')}</select>`
+ +`<button class="chip" data-k="att" aria-pressed="${S.att}">Ada lampiran</button>`;
+}
+function render(){
+ const q=S.q.toLowerCase();
+ const r=D.filter(x=>(S.src==='Semua'||x.s===S.src)&&(S.st==='Semua'||x.st===S.st)&&(S.j==='Semua'||x.j===S.j)&&(!S.att||x.a)
+  &&(!q||[x.n,x.t,x.k,x.j,x.note||''].join(' ').toLowerCase().includes(q)));
+ $('cnt').textContent=`Menampilkan ${r.length} dari ${D.length} regulasi`;
+ $('list').innerHTML=r.length?r.map(x=>`<article class="card"><div class="top"><span class="src ${x.s}">${x.s}</span><span class="no">${esc(x.n)}</span><span class="st ${x.st}">${x.st}</span></div>
+ <h3>${esc(x.t)}</h3><div class="meta">${esc(x.j)} · ${esc(x.k)}${x.d?' · '+esc(x.d):''}</div>
+ ${x.note?`<div class="note">${esc(x.note)}</div>`:''}
+ <div class="note">${x.st==='Berlaku'?'Dasar status: '+BASIS:'Dasar status: disebut dalam judul/catatan regulasi pengubah.'}</div>
+ <div class="act">${x.u?`<a href="${x.u}" target="_blank" rel="noopener">Buka di ${x.s} ↗</a>`:'<span class="meta">Regulasi dasar — belum dibuka dari sumber</span>'}
+ ${(x.a||[]).map(([l,u])=>`<a href="${u}" target="_blank" rel="noopener">📎 ${esc(l)}</a>`).join('')}
+ ${x.u&&!x.a?'<span class="meta">Lampiran PDF ada di halaman sumber</span>':''}</div></article>`).join('')
+ :'<div class="empty">Tidak ada regulasi yang cocok. Coba kata kunci lain atau reset filter.</div>';
+}
+$('q').addEventListener('input',e=>{S.q=e.target.value;render()});
+$('f').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;
+ const k=b.dataset.k;k==='att'?S.att=!S.att:S[k]=b.dataset.v;filters();render()});
+$('f').addEventListener('change',e=>{if(e.target.id==='j'){S.j=e.target.value;render()}});
+addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement!==$('q')){e.preventDefault();$('q').focus()}});
+fetch('data/data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{D=j.items.map(r=>({st:'Berlaku',...r}));
+ $('upd').textContent='Data diperbarui '+new Date(j.updated).toLocaleDateString('id-ID',{dateStyle:'long'})+', diambil otomatis dari OJK & BI. Untuk keperluan hukum tetap cek sumber resmi.';
+ stats();filters();render()}).catch(()=>{$('upd').textContent='Gagal memuat data/data.json. Buka lewat server (mis. GitHub Pages), bukan file://.'});
+</script>
+</body>
+</html>
